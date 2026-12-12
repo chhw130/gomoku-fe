@@ -1,10 +1,10 @@
-import { Button, HStack, Input, Stack, Text } from '@chakra-ui/react'
+import { Box, Button, HStack, Input, Stack, Text } from '@chakra-ui/react'
 import { type FormEvent, useEffect, useRef, useState } from 'react'
-import { CHAT_MAX_LENGTH, type ChatMessage, type Color, COLOR_LABEL } from './game-message'
+import { CHAT_MAX_LENGTH, type ChatEntry, type Color, COLOR_LABEL } from './game-message'
 
 type Props = {
   me: Color | null
-  chats: ChatMessage[]
+  entries: ChatEntry[]
   error: string | null
   disabled: boolean
   onSend: (text: string) => void
@@ -14,7 +14,7 @@ function formatTime(sentAt: string) {
   return new Date(sentAt).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false })
 }
 
-export function ChatPanel({ me, chats, error, disabled, onSend }: Props) {
+export function ChatPanel({ me, entries, error, disabled, onSend }: Props) {
   const [text, setText] = useState('')
   const listRef = useRef<HTMLDivElement>(null)
 
@@ -23,7 +23,7 @@ export function ChatPanel({ me, chats, error, disabled, onSend }: Props) {
     if (list) {
       list.scrollTop = list.scrollHeight
     }
-  }, [chats])
+  }, [entries])
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault()
@@ -41,25 +41,38 @@ export function ChatPanel({ me, chats, error, disabled, onSend }: Props) {
         채팅
       </Text>
       <Stack ref={listRef} flex="1" overflowY="auto" gap="1" px="3" py="2" h="0" minH="48">
-        {chats.length === 0 && (
+        {entries.length === 0 && (
           <Text textStyle="sm" color="fg.subtle">
             아직 대화가 없습니다.
           </Text>
         )}
-        {chats.map((chat, index) => (
-          <HStack key={index} align="baseline" gap="2" textStyle="sm">
-            <Text flexShrink={0} fontWeight="semibold" color={chat.from === me ? 'ink' : 'fg.muted'}>
-              {COLOR_LABEL[chat.from]}
-              {chat.from === me && '(나)'}
-            </Text>
-            <Text flex="1" whiteSpace="pre-wrap" wordBreak="break-word">
-              {chat.text}
-            </Text>
-            <Text flexShrink={0} textStyle="xs" color="fg.subtle" fontFamily="mono">
-              {formatTime(chat.sentAt)}
-            </Text>
-          </HStack>
-        ))}
+        {entries.map((chat, index) =>
+          chat.kind === 'notice' ? (
+            <HStack key={index} gap="3" py="1.5">
+              <Box flex="1" h="1px" bg="line" />
+              <Text textStyle="xs" color="fg.muted" whiteSpace="nowrap">
+                {chat.text}
+                <Text as="span" ms="2" color="fg.subtle" fontFamily="mono">
+                  {formatTime(chat.sentAt)}
+                </Text>
+              </Text>
+              <Box flex="1" h="1px" bg="line" />
+            </HStack>
+          ) : (
+            <HStack key={index} align="baseline" gap="2" textStyle="sm">
+              <Text flexShrink={0} fontWeight="semibold" color={chat.from === me ? 'ink' : 'fg.muted'}>
+                {COLOR_LABEL[chat.from]}
+                {chat.from === me && '(나)'}
+              </Text>
+              <Text flex="1" whiteSpace="pre-wrap" wordBreak="break-word">
+                {chat.text}
+              </Text>
+              <Text flexShrink={0} textStyle="xs" color="fg.subtle" fontFamily="mono">
+                {formatTime(chat.sentAt)}
+              </Text>
+            </HStack>
+          ),
+        )}
       </Stack>
       {error && (
         <Text px="3" pb="1" textStyle="xs" color="fg.error">
