@@ -1,5 +1,6 @@
 import { ChakraProvider, createSystem, defaultConfig, defineConfig } from '@chakra-ui/react'
 import type { ReactNode } from 'react'
+import { Toaster } from './toaster'
 
 const config = defineConfig({
   globalCss: {
@@ -31,5 +32,10 @@ const config = defineConfig({
 const system = createSystem(defaultConfig, config)
 
 export function Provider({ children }: { children: ReactNode }) {
-  return <ChakraProvider value={system}>{children}</ChakraProvider>
+  return (
+    <ChakraProvider value={system}>
+      {children}
+      <Toaster />
+    </ChakraProvider>
+  )
 }
