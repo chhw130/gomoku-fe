@@ -1,6 +1,6 @@
-import { Box, Button, HStack, Input, Stack, Text } from '@chakra-ui/react'
+import { Button, HStack, Input, Stack, Text } from '@chakra-ui/react'
 import { type FormEvent, useEffect, useRef, useState } from 'react'
-import { CHAT_MAX_LENGTH, type ChatMessage, type Color } from './game-message'
+import { CHAT_MAX_LENGTH, type ChatMessage, type Color, COLOR_LABEL } from './game-message'
 
 type Props = {
   me: Color | null
@@ -11,7 +11,7 @@ type Props = {
 }
 
 function formatTime(sentAt: string) {
-  return new Date(sentAt).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })
+  return new Date(sentAt).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false })
 }
 
 export function ChatPanel({ me, chats, error, disabled, onSend }: Props) {
@@ -36,46 +36,50 @@ export function ChatPanel({ me, chats, error, disabled, onSend }: Props) {
   }
 
   return (
-    <Stack gap="3" borderWidth="1px" rounded="md" p="4" h="96">
-      <Text fontWeight="semibold">채팅</Text>
-      <Stack ref={listRef} flex="1" overflowY="auto" gap="2">
+    <Stack gap="0" flex="1" minH="72" borderWidth="1px" borderColor="line" bg="white" rounded="sm">
+      <Text px="3" py="2" textStyle="xs" color="fg.muted" borderBottomWidth="1px" borderColor="line">
+        채팅
+      </Text>
+      <Stack ref={listRef} flex="1" overflowY="auto" gap="1" px="3" py="2" h="0" minH="48">
         {chats.length === 0 && (
-          <Text textStyle="sm" color="fg.muted">
-            아직 메시지가 없습니다.
+          <Text textStyle="sm" color="fg.subtle">
+            아직 대화가 없습니다.
           </Text>
         )}
-        {chats.map((chat, index) => {
-          const mine = chat.from === me
-          return (
-            <Box key={index} alignSelf={mine ? 'flex-end' : 'flex-start'} maxW="80%">
-              <Box bg={mine ? 'colorPalette.solid' : 'bg.muted'} colorPalette="blue" color={mine ? 'colorPalette.contrast' : 'fg'} px="3" py="2" rounded="lg">
-                <Text textStyle="sm" whiteSpace="pre-wrap" wordBreak="break-word">
-                  {chat.text}
-                </Text>
-              </Box>
-              <Text textStyle="xs" color="fg.muted" textAlign={mine ? 'end' : 'start'}>
-                {mine ? '나' : '상대'} · {formatTime(chat.sentAt)}
-              </Text>
-            </Box>
-          )
-        })}
+        {chats.map((chat, index) => (
+          <HStack key={index} align="baseline" gap="2" textStyle="sm">
+            <Text flexShrink={0} fontWeight="semibold" color={chat.from === me ? 'ink' : 'fg.muted'}>
+              {COLOR_LABEL[chat.from]}
+              {chat.from === me && '(나)'}
+            </Text>
+            <Text flex="1" whiteSpace="pre-wrap" wordBreak="break-word">
+              {chat.text}
+            </Text>
+            <Text flexShrink={0} textStyle="xs" color="fg.subtle" fontFamily="mono">
+              {formatTime(chat.sentAt)}
+            </Text>
+          </HStack>
+        ))}
       </Stack>
       {error && (
-        <Text textStyle="sm" color="fg.error">
+        <Text px="3" pb="1" textStyle="xs" color="fg.error">
           {error}
         </Text>
       )}
       <form onSubmit={handleSubmit}>
-        <HStack>
+        <HStack gap="0" borderTopWidth="1px" borderColor="line">
           <Input
             value={text}
             onChange={(event) => setText(event.target.value)}
             maxLength={CHAT_MAX_LENGTH}
-            placeholder="메시지 입력"
+            placeholder={disabled ? '연결되지 않았습니다' : '메시지를 입력하고 Enter'}
             disabled={disabled}
+            border="none"
+            rounded="none"
+            _focusVisible={{ outline: 'none' }}
           />
-          <Button type="submit" disabled={disabled || !text.trim()}>
-            전송
+          <Button type="submit" variant="ghost" rounded="none" disabled={disabled || !text.trim()}>
+            보내기
           </Button>
         </HStack>
       </form>
