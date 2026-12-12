@@ -36,11 +36,11 @@ export function ChatPanel({ me, entries, error, disabled, onSend }: Props) {
   }
 
   return (
-    <Stack gap="0" flex="1" minH="72" borderWidth="1px" borderColor="line" bg="white" rounded="sm">
+    <Stack gap="0" h={{ base: '96', lg: 'auto' }} flex={{ lg: '1' }} minH="0" borderWidth="1px" borderColor="line" bg="white" rounded="sm">
       <Text px="3" py="2" textStyle="xs" color="fg.muted" borderBottomWidth="1px" borderColor="line">
         채팅
       </Text>
-      <Stack ref={listRef} flex="1" overflowY="auto" gap="1" px="3" py="2" h="0" minH="48">
+      <Stack ref={listRef} flex="1" overflowY="auto" gap="1" px="3" py="2" h="0" minH="0">
         {entries.length === 0 && (
           <Text textStyle="sm" color="fg.subtle">
             아직 대화가 없습니다.

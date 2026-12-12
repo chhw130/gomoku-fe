@@ -67,17 +67,19 @@ function GameRoom({ roomId }: { roomId: string }) {
         </HStack>
       </Flex>
 
-      <Grid templateColumns={{ base: '1fr', lg: 'minmax(0, 640px) 340px' }} justifyContent="center" gap={{ base: '6', lg: '10' }} alignItems="start">
+      <Grid templateColumns={{ base: '1fr', lg: 'minmax(0, 640px) 340px' }} justifyContent="center" gap={{ base: '6', lg: '10' }} alignItems={{ base: 'start', lg: 'stretch' }}>
         <Box maxW="640px" w="full" mx="auto">
           <Board dimmed={!startedColor}>
             <BoardMessage startedColor={startedColor} hasOpponent={players.length === 2} />
           </Board>
         </Box>
 
-        <Stack gap="6" h={{ lg: 'full' }}>
-          <PlayerPanel me={me} players={players} started={startedColor !== null} disabled={disconnected} onReadyChange={setReady} />
-          <ChatPanel me={me} entries={entries} error={error} disabled={disconnected} onSend={sendChat} />
-        </Stack>
+        <Box position={{ lg: 'relative' }}>
+          <Stack gap="6" position={{ lg: 'absolute' }} inset={{ lg: '0' }}>
+            <PlayerPanel me={me} players={players} started={startedColor !== null} disabled={disconnected} onReadyChange={setReady} />
+            <ChatPanel me={me} entries={entries} error={error} disabled={disconnected} onSend={sendChat} />
+          </Stack>
+        </Box>
       </Grid>
     </Container>
   )
