@@ -6,6 +6,12 @@ const config = defineConfig({
     body: { bg: 'paper', color: 'ink' },
   },
   theme: {
+    keyframes: {
+      typingDot: {
+        '0%, 80%, 100%': { opacity: '0.25', transform: 'translateY(0)' },
+        '40%': { opacity: '1', transform: 'translateY(-2px)' },
+      },
+    },
     tokens: {
       fonts: {
         body: { value: 'Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif' },

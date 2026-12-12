@@ -3,6 +3,8 @@ import { type ChatEntry, type ClientMessage, type Color, COLOR_LABEL, type Playe
 
 export type ConnectionStatus = 'connecting' | 'open' | 'closed'
 
+const TYPING_TIMEOUT_MS = 5000
+
 function notice(text: string): ChatEntry {
   return { kind: 'notice', text, sentAt: new Date().toISOString() }
 }
@@ -17,9 +19,15 @@ export function useGameSocket(roomId: string) {
   const [startedColor, setStartedColor] = useState<Color | null>(null)
   const [entries, setEntries] = useState<ChatEntry[]>([])
   const [error, setError] = useState<string | null>(null)
+  const [opponentTyping, setOpponentTyping] = useState<Color | null>(null)
 
   useEffect(() => {
     const append = (entry: ChatEntry) => setEntries((prev) => [...prev, entry])
+    let typingTimer: ReturnType<typeof setTimeout> | undefined
+    const stopOpponentTyping = () => {
+      clearTimeout(typingTimer)
+      setOpponentTyping(null)
+    }
 
     const handleMessage = (message: ServerMessage) => {
       switch (message.type) {
@@ -38,9 +46,22 @@ export function useGameSocket(roomId: string) {
           )
           break
         case 'LEFT':
+          stopOpponentTyping()
           append(notice('상대가 나갔습니다.'))
           break
+        case 'TYPING':
+          clearTimeout(typingTimer)
+          if (message.typing) {
+            setOpponentTyping(message.color)
+            typingTimer = setTimeout(() => setOpponentTyping(null), TYPING_TIMEOUT_MS)
+          } else {
+            setOpponentTyping(null)
+          }
+          break
         case 'CHAT':
+          if (message.from !== meRef.current) {
+            stopOpponentTyping()
+          }
           append({ kind: 'chat', from: message.from, text: message.text, sentAt: message.sentAt })
           break
         case 'START':
@@ -71,6 +92,7 @@ export function useGameSocket(roomId: string) {
 
     return () => {
       clearTimeout(timer)
+      clearTimeout(typingTimer)
       if (socket) {
         socket.onopen = null
         socket.onclose = null
@@ -89,6 +111,8 @@ export function useGameSocket(roomId: string) {
 
   const setReady = useCallback((ready: boolean) => send({ type: 'READY', ready }), [send])
 
+  const setTyping = useCallback((typing: boolean) => send({ type: 'TYPING', typing }), [send])
+
   const sendChat = useCallback(
     (text: string) => {
       setError(null)
@@ -97,5 +121,5 @@ export function useGameSocket(roomId: string) {
     [send],
   )
 
-  return { status, closeCode, me, players, startedColor, entries, error, setReady, sendChat }
+  return { status, closeCode, me, players, startedColor, entries, error, opponentTyping, setReady, sendChat, setTyping }
 }

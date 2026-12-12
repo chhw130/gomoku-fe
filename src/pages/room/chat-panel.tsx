@@ -7,16 +7,42 @@ type Props = {
   entries: ChatEntry[]
   error: string | null
   disabled: boolean
+  opponentTyping: Color | null
   onSend: (text: string) => void
+  onTypingChange: (typing: boolean) => void
 }
+
+const TYPING_IDLE_MS = 3000
 
 function formatTime(sentAt: string) {
   return new Date(sentAt).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false })
 }
 
-export function ChatPanel({ me, entries, error, disabled, onSend }: Props) {
+export function ChatPanel({ me, entries, error, disabled, opponentTyping, onSend, onTypingChange }: Props) {
   const [text, setText] = useState('')
   const listRef = useRef<HTMLDivElement>(null)
+  const typingRef = useRef(false)
+  const idleTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+
+  useEffect(() => () => clearTimeout(idleTimerRef.current), [])
+
+  function updateTyping(typing: boolean) {
+    if (typingRef.current !== typing) {
+      typingRef.current = typing
+      onTypingChange(typing)
+    }
+  }
+
+  function handleChange(value: string) {
+    setText(value)
+    clearTimeout(idleTimerRef.current)
+    if (!value.trim()) {
+      updateTyping(false)
+      return
+    }
+    updateTyping(true)
+    idleTimerRef.current = setTimeout(() => updateTyping(false), TYPING_IDLE_MS)
+  }
 
   useEffect(() => {
     const list = listRef.current
@@ -31,6 +57,8 @@ export function ChatPanel({ me, entries, error, disabled, onSend }: Props) {
     if (!trimmed) {
       return
     }
+    clearTimeout(idleTimerRef.current)
+    updateTyping(false)
     onSend(trimmed)
     setText('')
   }
@@ -74,6 +102,9 @@ export function ChatPanel({ me, entries, error, disabled, onSend }: Props) {
           ),
         )}
       </Stack>
+      <HStack h="6" px="3" gap="2" flexShrink={0}>
+        {opponentTyping && <TypingIndicator color={opponentTyping} />}
+      </HStack>
       {error && (
         <Text px="3" pb="1" textStyle="xs" color="fg.error">
           {error}
@@ -83,7 +114,7 @@ export function ChatPanel({ me, entries, error, disabled, onSend }: Props) {
         <HStack gap="0" borderTopWidth="1px" borderColor="line">
           <Input
             value={text}
-            onChange={(event) => setText(event.target.value)}
+            onChange={(event) => handleChange(event.target.value)}
             maxLength={CHAT_MAX_LENGTH}
             placeholder={disabled ? '연결되지 않았습니다' : '메시지를 입력하고 Enter'}
             disabled={disabled}
@@ -97,5 +128,20 @@ export function ChatPanel({ me, entries, error, disabled, onSend }: Props) {
         </HStack>
       </form>
     </Stack>
+  )
+}
+
+function TypingIndicator({ color }: { color: Color }) {
+  return (
+    <>
+      <HStack gap="1" aria-hidden>
+        {[0, 1, 2].map((i) => (
+          <Box key={i} boxSize="1.5" rounded="full" bg="fg.muted" animation="typingDot 1.2s ease-in-out infinite" animationDelay={`${i * 0.15}s`} />
+        ))}
+      </HStack>
+      <Text textStyle="xs" color="fg.muted">
+        {COLOR_LABEL[color]}이 입력 중
+      </Text>
+    </>
   )
 }

@@ -27,7 +27,7 @@ export function RoomPage() {
 }
 
 function GameRoom({ roomId }: { roomId: string }) {
-  const { status, closeCode, me, players, startedColor, entries, error, setReady, sendChat } = useGameSocket(roomId)
+  const { status, closeCode, me, players, startedColor, entries, error, opponentTyping, setReady, sendChat, setTyping } = useGameSocket(roomId)
 
   if (closeCode === CLOSE_CODE.ROOM_FULL) {
     return <Notice message="이미 두 사람이 들어와 있는 방입니다." />
@@ -77,7 +77,15 @@ function GameRoom({ roomId }: { roomId: string }) {
         <Box position={{ lg: 'relative' }}>
           <Stack gap="6" position={{ lg: 'absolute' }} inset={{ lg: '0' }}>
             <PlayerPanel me={me} players={players} started={startedColor !== null} disabled={disconnected} onReadyChange={setReady} />
-            <ChatPanel me={me} entries={entries} error={error} disabled={disconnected} onSend={sendChat} />
+            <ChatPanel
+              me={me}
+              entries={entries}
+              error={error}
+              disabled={disconnected}
+              opponentTyping={opponentTyping}
+              onSend={sendChat}
+              onTypingChange={setTyping}
+            />
           </Stack>
         </Box>
       </Grid>

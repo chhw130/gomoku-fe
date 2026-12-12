@@ -9,10 +9,14 @@ export type ServerMessage =
   | { type: 'JOINED'; color: Color }
   | { type: 'LEFT'; color: Color }
   | ({ type: 'CHAT' } & ChatMessage)
+  | { type: 'TYPING'; color: Color; typing: boolean }
   | { type: 'START'; color: Color }
   | { type: 'ERROR'; code: string; message: string }
 
-export type ClientMessage = { type: 'READY'; ready: boolean } | { type: 'CHAT'; text: string }
+export type ClientMessage =
+  | { type: 'READY'; ready: boolean }
+  | { type: 'CHAT'; text: string }
+  | { type: 'TYPING'; typing: boolean }
 
 export type ChatEntry = ({ kind: 'chat' } & ChatMessage) | { kind: 'notice'; text: string; sentAt: string }
 
