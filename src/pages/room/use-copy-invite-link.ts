@@ -31,7 +31,13 @@ export function useCopyInviteLink(roomId: string) {
   return useCallback(async () => {
     const url = inviteUrl(roomId)
     if (await copyText(url)) {
-      toaster.create({ id: 'invite-link', type: 'success', title: '초대 링크를 복사했습니다', description: url, duration: 2500 })
+      toaster.create({
+        id: 'invite-link',
+        type: 'success',
+        title: '초대 링크를 복사했습니다',
+        description: url,
+        duration: 2500,
+      })
       return
     }
     toaster.create({

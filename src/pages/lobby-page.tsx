@@ -26,11 +26,18 @@ export function LobbyPage() {
     },
   })
 
-  const errorMessage = create.error instanceof ApiError ? create.error.message : create.error && '방을 만들지 못했습니다.'
+  const errorMessage =
+    create.error instanceof ApiError
+      ? create.error.message
+      : create.error && '방을 만들지 못했습니다.'
 
   return (
     <Container maxW="5xl" py={{ base: '12', md: '24' }}>
-      <Grid templateColumns={{ base: '1fr', md: '1fr 1fr' }} gap={{ base: '10', md: '16' }} alignItems="center">
+      <Grid
+        templateColumns={{ base: '1fr', md: '1fr 1fr' }}
+        gap={{ base: '10', md: '16' }}
+        alignItems="center"
+      >
         <Stack gap="6" maxW="sm">
           <Stack gap="3">
             <Text textStyle="sm" color="fg.muted" letterSpacing="wide">
@@ -41,10 +48,20 @@ export function LobbyPage() {
             </Heading>
           </Stack>
           <Text color="fg.muted" lineHeight="tall">
-            방을 만들고 링크를 상대에게 보내세요. 같은 방에 들어온 두 사람이 모두 준비하면 대국이 시작됩니다.
+            방을 만들고 링크를 상대에게 보내세요. 같은 방에 들어온 두 사람이 모두 준비하면 대국이
+            시작됩니다.
           </Text>
           <Box>
-            <Button size="lg" bg="ink" color="paper" rounded="sm" px="8" _hover={{ bg: 'black' }} loading={create.isPending} onClick={() => create.mutate()}>
+            <Button
+              size="lg"
+              bg="ink"
+              color="paper"
+              rounded="sm"
+              px="8"
+              _hover={{ bg: 'black' }}
+              loading={create.isPending}
+              onClick={() => create.mutate()}
+            >
               방 만들기
             </Button>
             {errorMessage && (

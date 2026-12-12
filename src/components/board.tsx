@@ -34,8 +34,20 @@ export function Board({ stones = [], dimmed = false, children }: Props) {
   const lines = Array.from({ length: BOARD_SIZE }, (_, i) => position(i))
 
   return (
-    <Box position="relative" w="full" aspectRatio="1" bg="wood" rounded="sm" boxShadow="inset 0 0 0 1px rgba(0,0,0,0.15)">
-      <svg viewBox={`0 0 ${VIEW} ${VIEW}`} width="100%" height="100%" style={{ display: 'block', opacity: dimmed ? 0.55 : 1 }}>
+    <Box
+      position="relative"
+      w="full"
+      aspectRatio="1"
+      bg="wood"
+      rounded="sm"
+      boxShadow="inset 0 0 0 1px rgba(0,0,0,0.15)"
+    >
+      <svg
+        viewBox={`0 0 ${VIEW} ${VIEW}`}
+        width="100%"
+        height="100%"
+        style={{ display: 'block', opacity: dimmed ? 0.55 : 1 }}
+      >
         <g stroke={LINE_COLOR} strokeWidth="1.2">
           {lines.map((p) => (
             <line key={`h${p}`} x1={MARGIN} y1={p} x2={MARGIN + SPAN} y2={p} />
@@ -60,7 +72,14 @@ export function Board({ stones = [], dimmed = false, children }: Props) {
         ))}
       </svg>
       {children && (
-        <Box position="absolute" inset="0" display="flex" alignItems="center" justifyContent="center" p="6">
+        <Box
+          position="absolute"
+          inset="0"
+          display="flex"
+          alignItems="center"
+          justifyContent="center"
+          p="6"
+        >
           {children}
         </Box>
       )}

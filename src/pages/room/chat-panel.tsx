@@ -15,10 +15,22 @@ type Props = {
 const TYPING_IDLE_MS = 3000
 
 function formatTime(sentAt: string) {
-  return new Date(sentAt).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false })
+  return new Date(sentAt).toLocaleTimeString('ko-KR', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  })
 }
 
-export function ChatPanel({ me, entries, error, disabled, opponentTyping, onSend, onTypingChange }: Props) {
+export function ChatPanel({
+  me,
+  entries,
+  error,
+  disabled,
+  opponentTyping,
+  onSend,
+  onTypingChange,
+}: Props) {
   const [text, setText] = useState('')
   const listRef = useRef<HTMLDivElement>(null)
   const typingRef = useRef(false)
@@ -64,8 +76,24 @@ export function ChatPanel({ me, entries, error, disabled, opponentTyping, onSend
   }
 
   return (
-    <Stack gap="0" h={{ base: '96', lg: 'auto' }} flex={{ lg: '1' }} minH="0" borderWidth="1px" borderColor="line" bg="white" rounded="sm">
-      <Text px="3" py="2" textStyle="xs" color="fg.muted" borderBottomWidth="1px" borderColor="line">
+    <Stack
+      gap="0"
+      h={{ base: '96', lg: 'auto' }}
+      flex={{ lg: '1' }}
+      minH="0"
+      borderWidth="1px"
+      borderColor="line"
+      bg="white"
+      rounded="sm"
+    >
+      <Text
+        px="3"
+        py="2"
+        textStyle="xs"
+        color="fg.muted"
+        borderBottomWidth="1px"
+        borderColor="line"
+      >
         채팅
       </Text>
       <Stack ref={listRef} flex="1" overflowY="auto" gap="1" px="3" py="2" h="0" minH="0">
@@ -77,18 +105,28 @@ export function ChatPanel({ me, entries, error, disabled, opponentTyping, onSend
         {entries.map((chat, index) =>
           chat.kind === 'notice' ? (
             <HStack key={index} gap="3" py="1.5">
-              <Box flex="1" h="1px" bg="line" />
-              <Text textStyle="xs" color="fg.muted" whiteSpace="nowrap">
+              <Box flex="1" minW="3" h="1px" bg="line" />
+              <Text
+                textStyle="xs"
+                color="fg.muted"
+                textAlign="center"
+                maxW="85%"
+                wordBreak="keep-all"
+              >
                 {chat.text}
-                <Text as="span" ms="2" color="fg.subtle" fontFamily="mono">
+                <Text as="span" ms="2" color="fg.subtle" fontFamily="mono" whiteSpace="nowrap">
                   {formatTime(chat.sentAt)}
                 </Text>
               </Text>
-              <Box flex="1" h="1px" bg="line" />
+              <Box flex="1" minW="3" h="1px" bg="line" />
             </HStack>
           ) : (
             <HStack key={index} align="baseline" gap="2" textStyle="sm">
-              <Text flexShrink={0} fontWeight="semibold" color={chat.from === me ? 'ink' : 'fg.muted'}>
+              <Text
+                flexShrink={0}
+                fontWeight="semibold"
+                color={chat.from === me ? 'ink' : 'fg.muted'}
+              >
                 {COLOR_LABEL[chat.from]}
                 {chat.from === me && '(나)'}
               </Text>
@@ -136,7 +174,14 @@ function TypingIndicator({ color }: { color: Color }) {
     <>
       <HStack gap="1" aria-hidden>
         {[0, 1, 2].map((i) => (
-          <Box key={i} boxSize="1.5" rounded="full" bg="fg.muted" animation="typingDot 1.2s ease-in-out infinite" animationDelay={`${i * 0.15}s`} />
+          <Box
+            key={i}
+            boxSize="1.5"
+            rounded="full"
+            bg="fg.muted"
+            animation="typingDot 1.2s ease-in-out infinite"
+            animationDelay={`${i * 0.15}s`}
+          />
         ))}
       </HStack>
       <Text textStyle="xs" color="fg.muted">

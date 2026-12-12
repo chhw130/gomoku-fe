@@ -15,8 +15,14 @@ const config = defineConfig({
     },
     tokens: {
       fonts: {
-        body: { value: 'Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif' },
-        heading: { value: 'Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif' },
+        body: {
+          value:
+            'Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif',
+        },
+        heading: {
+          value:
+            'Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif',
+        },
         mono: { value: 'ui-monospace, "SF Mono", Menlo, monospace' },
       },
       colors: {

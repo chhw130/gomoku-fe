@@ -1,16 +1,16 @@
 import { Box, Button, HStack, Stack, Text } from '@chakra-ui/react'
 import { Stone } from '../../components/stone'
-import { type Color, COLOR_LABEL, type PlayerState } from './game-message'
+import { type Color, COLOR_LABEL, type PlayerState, type RoomStatus } from './game-message'
 
 type Props = {
   me: Color | null
   players: PlayerState[]
-  started: boolean
+  roomStatus: RoomStatus
   disabled: boolean
   onReadyChange: (ready: boolean) => void
 }
 
-type SeatStatus = 'empty' | 'waiting' | 'ready' | 'playing'
+type SeatStatus = 'empty' | 'waiting' | 'ready' | 'playing' | 'finished' | 'disconnected'
 
 const SEATS: Color[] = ['BLACK', 'WHITE']
 
@@ -35,31 +35,58 @@ const SEAT_STYLE: Record<SeatStatus, { label: string; row: object; tag: object }
     row: { borderColor: 'ink', bg: 'white' },
     tag: { color: 'paper', borderColor: 'ink', bg: 'ink' },
   },
+  finished: {
+    label: '대국 종료',
+    row: { borderColor: 'line', bg: 'white' },
+    tag: { color: 'fg.muted', borderColor: 'line', bg: 'bg.muted' },
+  },
+  disconnected: {
+    label: '연결 끊김',
+    row: { borderStyle: 'dashed', borderColor: 'red.400', bg: 'red.50' },
+    tag: { color: 'red.700', borderColor: 'red.300', bg: 'white' },
+  },
 }
 
-function seatStatus(player: PlayerState | undefined, started: boolean): SeatStatus {
+function seatStatus(player: PlayerState | undefined, roomStatus: RoomStatus): SeatStatus {
   if (!player) return 'empty'
-  if (started) return 'playing'
+  if (!player.connected) return 'disconnected'
+  if (roomStatus === 'PLAYING') return 'playing'
+  if (roomStatus === 'FINISHED') return 'finished'
   return player.ready ? 'ready' : 'waiting'
 }
 
-export function PlayerPanel({ me, players, started, disabled, onReadyChange }: Props) {
+export function PlayerPanel({ me, players, roomStatus, disabled, onReadyChange }: Props) {
   const mine = players.find((player) => player.color === me)
+  const opponent = players.find((player) => player.color !== me)
   const hasOpponent = players.length === 2
 
   return (
     <Stack gap="2">
       {SEATS.map((color) => {
         const player = players.find((p) => p.color === color)
-        const status = seatStatus(player, started)
+        const status = seatStatus(player, roomStatus)
         const style = SEAT_STYLE[status]
         return (
-          <HStack key={color} justify="space-between" px="3" py="3" borderWidth="1px" rounded="sm" {...style.row}>
+          <HStack
+            key={color}
+            justify="space-between"
+            px="3"
+            py="3"
+            borderWidth="1px"
+            rounded="sm"
+            {...style.row}
+          >
             <HStack gap="3">
               {player ? (
                 <Stone color={color} size="5" />
               ) : (
-                <Box boxSize="5" rounded="full" borderWidth="1px" borderStyle="dashed" borderColor="gray.400" />
+                <Box
+                  boxSize="5"
+                  rounded="full"
+                  borderWidth="1px"
+                  borderStyle="dashed"
+                  borderColor="gray.400"
+                />
               )}
               <Text fontWeight="semibold" color={player ? 'ink' : 'fg.subtle'}>
                 {COLOR_LABEL[color]}
@@ -68,7 +95,16 @@ export function PlayerPanel({ me, players, started, disabled, onReadyChange }: P
                 {player ? (color === me ? '나' : '상대') : '상대를 기다리는 중'}
               </Text>
             </HStack>
-            <Text textStyle="xs" fontWeight="semibold" px="2" py="0.5" borderWidth="1px" rounded="sm" whiteSpace="nowrap" {...style.tag}>
+            <Text
+              textStyle="xs"
+              fontWeight="semibold"
+              px="2"
+              py="0.5"
+              borderWidth="1px"
+              rounded="sm"
+              whiteSpace="nowrap"
+              {...style.tag}
+            >
               {status === 'ready' ? '✓ ' : ''}
               {style.label}
             </Text>
@@ -76,7 +112,7 @@ export function PlayerPanel({ me, players, started, disabled, onReadyChange }: P
         )
       })}
 
-      {!started && (
+      {roomStatus === 'WAITING' && (
         <Stack gap="2" pt="2">
           <Button
             rounded="sm"
@@ -93,9 +129,11 @@ export function PlayerPanel({ me, players, started, disabled, onReadyChange }: P
           <Text textStyle="xs" color="fg.muted">
             {!hasOpponent
               ? '상대가 들어오면 준비할 수 있습니다.'
-              : mine?.ready
-                ? '상대가 준비하면 바로 시작합니다.'
-                : '두 사람 모두 준비하면 바로 시작합니다.'}
+              : !opponent?.connected
+                ? '상대가 다시 연결돼야 시작할 수 있습니다.'
+                : mine?.ready
+                  ? '상대가 준비하면 바로 시작합니다.'
+                  : '두 사람 모두 준비하면 바로 시작합니다.'}
           </Text>
         </Stack>
       )}

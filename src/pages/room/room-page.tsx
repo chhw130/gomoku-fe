@@ -5,7 +5,7 @@ import { Board } from '../../components/board'
 import { ApiError } from '../../lib/http'
 import { roomQueryOptions } from '../../lib/room'
 import { ChatPanel } from './chat-panel'
-import { CLOSE_CODE, type Color, COLOR_LABEL } from './game-message'
+import { CLOSE_CODE, type Color, COLOR_LABEL, type RoomStatus } from './game-message'
 import { PlayerPanel } from './player-panel'
 import { useCopyInviteLink } from './use-copy-invite-link'
 import { type ConnectionStatus, useGameSocket } from './use-game-socket'
@@ -21,14 +21,33 @@ export function RoomPage() {
   const room = useQuery(roomQueryOptions(roomId))
 
   if (room.error) {
-    return <Notice message={room.error instanceof ApiError ? room.error.message : '방 정보를 불러오지 못했습니다.'} />
+    return (
+      <Notice
+        message={
+          room.error instanceof ApiError ? room.error.message : '방 정보를 불러오지 못했습니다.'
+        }
+      />
+    )
   }
 
   return <GameRoom roomId={roomId} />
 }
 
 function GameRoom({ roomId }: { roomId: string }) {
-  const { status, closeCode, me, players, startedColor, entries, error, opponentTyping, setReady, sendChat, setTyping } = useGameSocket(roomId)
+  const {
+    status,
+    closeCode,
+    me,
+    roomStatus,
+    winner,
+    players,
+    entries,
+    error,
+    opponentTyping,
+    setReady,
+    sendChat,
+    setTyping,
+  } = useGameSocket(roomId)
   const copyInviteLink = useCopyInviteLink(roomId)
 
   if (closeCode === CLOSE_CODE.ROOM_FULL) {
@@ -37,13 +56,28 @@ function GameRoom({ roomId }: { roomId: string }) {
   if (closeCode === CLOSE_CODE.ROOM_NOT_FOUND) {
     return <Notice message="방을 찾을 수 없습니다." />
   }
+  if (closeCode === CLOSE_CODE.REPLACED) {
+    return <Notice message="다른 탭에서 이 방을 열었습니다. 그 탭에서 계속하세요." />
+  }
+  if (closeCode === CLOSE_CODE.BAD_PLAYER_ID) {
+    return <Notice message="접속 정보가 올바르지 않습니다. 새로고침해 주세요." />
+  }
 
   const disconnected = status !== 'open'
   const label = STATUS_LABEL[status]
 
   return (
     <Container maxW="6xl" py={{ base: '6', md: '10' }}>
-      <Flex justify="space-between" align="center" pb="4" mb="6" borderBottomWidth="1px" borderColor="line" gap="4" wrap="wrap">
+      <Flex
+        justify="space-between"
+        align="center"
+        pb="4"
+        mb="6"
+        borderBottomWidth="1px"
+        borderColor="line"
+        gap="4"
+        wrap="wrap"
+      >
         <HStack gap="4" align="baseline">
           <Text asChild fontSize="xl" fontWeight="bold" letterSpacing="tight">
             <Link to="/">오목</Link>
@@ -59,22 +93,46 @@ function GameRoom({ roomId }: { roomId: string }) {
               {label.text}
             </Text>
           </HStack>
-          <Button size="sm" variant="outline" rounded="sm" borderColor="ink" color="ink" onClick={copyInviteLink}>
+          <Button
+            size="sm"
+            variant="outline"
+            rounded="sm"
+            borderColor="ink"
+            color="ink"
+            onClick={copyInviteLink}
+          >
             초대 링크 복사
           </Button>
         </HStack>
       </Flex>
 
-      <Grid templateColumns={{ base: '1fr', lg: 'minmax(0, 640px) 340px' }} justifyContent="center" gap={{ base: '6', lg: '10' }} alignItems={{ base: 'start', lg: 'stretch' }}>
+      <Grid
+        templateColumns={{ base: '1fr', lg: 'minmax(0, 640px) 340px' }}
+        justifyContent="center"
+        gap={{ base: '6', lg: '10' }}
+        alignItems={{ base: 'start', lg: 'stretch' }}
+      >
         <Box maxW="640px" w="full" mx="auto">
-          <Board dimmed={!startedColor}>
-            <BoardMessage startedColor={startedColor} hasOpponent={players.length === 2} onCopyInviteLink={copyInviteLink} />
+          <Board dimmed={roomStatus !== 'PLAYING'}>
+            <BoardMessage
+              me={me}
+              roomStatus={roomStatus}
+              winner={winner}
+              hasOpponent={players.length === 2}
+              onCopyInviteLink={copyInviteLink}
+            />
           </Board>
         </Box>
 
         <Box position={{ lg: 'relative' }}>
           <Stack gap="6" position={{ lg: 'absolute' }} inset={{ lg: '0' }}>
-            <PlayerPanel me={me} players={players} started={startedColor !== null} disabled={disconnected} onReadyChange={setReady} />
+            <PlayerPanel
+              me={me}
+              players={players}
+              roomStatus={roomStatus}
+              disabled={disconnected}
+              onReadyChange={setReady}
+            />
             <ChatPanel
               me={me}
               entries={entries}
@@ -92,15 +150,42 @@ function GameRoom({ roomId }: { roomId: string }) {
 }
 
 type BoardMessageProps = {
-  startedColor: Color | null
+  me: Color | null
+  roomStatus: RoomStatus
+  winner: Color | null
   hasOpponent: boolean
   onCopyInviteLink: () => void
 }
 
-function BoardMessage({ startedColor, hasOpponent, onCopyInviteLink }: BoardMessageProps) {
-  if (!startedColor && !hasOpponent) {
+function boardText(me: Color | null, roomStatus: RoomStatus, winner: Color | null) {
+  if (roomStatus === 'FINISHED') {
+    return winner && winner === me ? '상대가 돌아오지 않아 기권승했습니다.' : '대국이 끝났습니다.'
+  }
+  if (roomStatus === 'PLAYING' && me) {
+    return `대국 중입니다. 당신은 ${COLOR_LABEL[me]}입니다.`
+  }
+  return '두 사람 모두 준비하면 시작합니다.'
+}
+
+function BoardMessage({
+  me,
+  roomStatus,
+  winner,
+  hasOpponent,
+  onCopyInviteLink,
+}: BoardMessageProps) {
+  if (roomStatus === 'WAITING' && !hasOpponent) {
     return (
-      <Stack bg="paper" px="5" py="4" rounded="sm" boxShadow="md" align="center" gap="3" textAlign="center">
+      <Stack
+        bg="paper"
+        px="5"
+        py="4"
+        rounded="sm"
+        boxShadow="md"
+        align="center"
+        gap="3"
+        textAlign="center"
+      >
         <Text textStyle="sm" fontWeight="medium">
           상대를 기다리고 있습니다.
         </Text>
@@ -132,8 +217,17 @@ function BoardMessage({ startedColor, hasOpponent, onCopyInviteLink }: BoardMess
   }
 
   return (
-    <Text bg="paper" px="4" py="2" rounded="sm" textStyle="sm" fontWeight="medium" boxShadow="sm" textAlign="center">
-      {startedColor ? `대국이 시작됐습니다. 당신은 ${COLOR_LABEL[startedColor]}입니다.` : '두 사람 모두 준비하면 시작합니다.'}
+    <Text
+      bg="paper"
+      px="4"
+      py="2"
+      rounded="sm"
+      textStyle="sm"
+      fontWeight="medium"
+      boxShadow="sm"
+      textAlign="center"
+    >
+      {boardText(me, roomStatus, winner)}
     </Text>
   )
 }
