@@ -1,4 +1,5 @@
 import axios, { type AxiosError, type AxiosResponse } from 'axios'
+import { API_BASE_URL } from './server-url'
 
 type ApiResult<T> = { message: string; data: T }
 type ErrorResponse = { code: string; message: string }
@@ -15,7 +16,7 @@ export class ApiError extends Error {
   }
 }
 
-export const http = axios.create({ timeout: 5000 })
+export const http = axios.create({ baseURL: API_BASE_URL, timeout: 5000 })
 
 async function unwrap<T>(request: Promise<AxiosResponse<ApiResult<T>>>): Promise<T> {
   try {

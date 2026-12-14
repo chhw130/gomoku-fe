@@ -2,11 +2,21 @@ import { Button, Dialog, Portal, Text } from '@chakra-ui/react'
 
 type Props = {
   open: boolean
+  title: string
+  description: string
+  confirmLabel: string
   onOpenChange: (open: boolean) => void
   onConfirm: () => void
 }
 
-export function LeaveDialog({ open, onOpenChange, onConfirm }: Props) {
+export function ConfirmDialog({
+  open,
+  title,
+  description,
+  confirmLabel,
+  onOpenChange,
+  onConfirm,
+}: Props) {
   return (
     <Dialog.Root
       open={open}
@@ -20,11 +30,11 @@ export function LeaveDialog({ open, onOpenChange, onConfirm }: Props) {
         <Dialog.Positioner>
           <Dialog.Content rounded="sm" bg="paper">
             <Dialog.Header>
-              <Dialog.Title>대국 중에 나갈까요?</Dialog.Title>
+              <Dialog.Title>{title}</Dialog.Title>
             </Dialog.Header>
             <Dialog.Body>
               <Text textStyle="sm" color="fg.muted">
-                지금 나가면 기권패로 처리되고 상대가 승리합니다. 이 방으로 다시 돌아올 수 없습니다.
+                {description}
               </Text>
             </Dialog.Body>
             <Dialog.Footer>
@@ -40,7 +50,7 @@ export function LeaveDialog({ open, onOpenChange, onConfirm }: Props) {
                 _hover={{ bg: 'red.700' }}
                 onClick={onConfirm}
               >
-                기권하고 나가기
+                {confirmLabel}
               </Button>
             </Dialog.Footer>
           </Dialog.Content>

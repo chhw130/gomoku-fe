@@ -9,8 +9,9 @@ import { roomQueryOptions } from '../../lib/room'
 import { ChatPanel } from './chat-panel'
 import { GameResult } from './game-result'
 import { CLOSE_CODE, type Color, COLOR_LABEL, type RoomStatus } from './game-message'
-import { LeaveDialog } from './leave-dialog'
+import { ConfirmDialog } from './confirm-dialog'
 import { PlayerPanel } from './player-panel'
+import { TurnClock } from './turn-timer'
 import { clearRoomStorage } from './room-storage'
 import { useCopyInviteLink } from './use-copy-invite-link'
 import { findWinningLine } from './winning-line'
@@ -56,6 +57,8 @@ function GameRoom({ roomId }: { roomId: string }) {
     players,
     moves,
     turn,
+    turnDeadline,
+    finishReason,
     entries,
     error,
     opponentTyping,
@@ -63,11 +66,13 @@ function GameRoom({ roomId }: { roomId: string }) {
     sendChat,
     setTyping,
     place,
+    resign,
     leave,
   } = useGameSocket(roomId)
   const copyInviteLink = useCopyInviteLink(roomId)
   const navigate = useNavigate()
   const [leaveDialogOpen, setLeaveDialogOpen] = useState(false)
+  const [resignDialogOpen, setResignDialogOpen] = useState(false)
   const [hiddenResult, setHiddenResult] = useState<string | null>(null)
 
   function confirmLeave() {
@@ -81,6 +86,11 @@ function GameRoom({ roomId }: { roomId: string }) {
       return
     }
     confirmLeave()
+  }
+
+  function confirmResign() {
+    setResignDialogOpen(false)
+    resign()
   }
 
   if (closeCode === CLOSE_CODE.ROOM_FULL) {
@@ -112,7 +122,7 @@ function GameRoom({ roomId }: { roomId: string }) {
       <GameResult
         me={me}
         winner={winner}
-        reason={winningLine.length > 0 ? 'FIVE_IN_A_ROW' : 'OPPONENT_LEFT'}
+        reason={finishReason ?? 'OPPONENT_LEFT'}
         moveCount={moves.length}
         mine={mine}
         opponent={opponent}
@@ -136,8 +146,8 @@ function GameRoom({ roomId }: { roomId: string }) {
         wrap="wrap"
       >
         <HStack gap="4" align="baseline">
-          <Text asChild fontSize="xl" fontWeight="bold" letterSpacing="tight">
-            <Link to="/">오목</Link>
+          <Text fontSize="xl" fontWeight="bold" letterSpacing="tight">
+            오목
           </Text>
           <Text textStyle="sm" color="fg.muted" fontFamily="mono">
             {roomId}
@@ -172,10 +182,22 @@ function GameRoom({ roomId }: { roomId: string }) {
           </Button>
         </HStack>
       </Flex>
-      <LeaveDialog
+      {status === 'closed' && <ConnectionLost />}
+      <ConfirmDialog
         open={leaveDialogOpen}
+        title="대국 중에 나갈까요?"
+        description="지금 나가면 기권패로 처리되고 상대가 승리합니다. 이 방으로 다시 돌아올 수 없습니다."
+        confirmLabel="기권하고 나가기"
         onOpenChange={setLeaveDialogOpen}
         onConfirm={confirmLeave}
+      />
+      <ConfirmDialog
+        open={resignDialogOpen}
+        title="기권할까요?"
+        description="이번 대국은 상대의 승리로 끝납니다. 방에 남아 다시 하기를 할 수 있습니다."
+        confirmLabel="기권하기"
+        onOpenChange={setResignDialogOpen}
+        onConfirm={confirmResign}
       />
 
       <Grid
@@ -191,6 +213,7 @@ function GameRoom({ roomId }: { roomId: string }) {
             turn={turn}
             winner={winner}
             moveCount={moves.length}
+            turnDeadline={turnDeadline}
             onShowResult={finished && !showResult ? () => setHiddenResult(null) : undefined}
           />
           <Board
@@ -211,8 +234,11 @@ function GameRoom({ roomId }: { roomId: string }) {
               me={me}
               players={players}
               roomStatus={roomStatus}
+              turn={turn}
+              turnDeadline={turnDeadline}
               disabled={disconnected}
               onReadyChange={setReady}
+              onResign={() => setResignDialogOpen(true)}
             />
             <ChatPanel
               me={me}
@@ -236,6 +262,7 @@ type GameStatusProps = {
   turn: Color | null
   winner: Color | null
   moveCount: number
+  turnDeadline: number | null
   onShowResult?: () => void
 }
 
@@ -300,6 +327,7 @@ function GameStatus(props: GameStatusProps) {
             {props.moveCount}수
           </Text>
         )}
+        {props.roomStatus === 'PLAYING' && <TurnClock deadline={props.turnDeadline} />}
       </HStack>
     </HStack>
   )
@@ -344,6 +372,48 @@ function WaitingMessage({ onCopyInviteLink }: { onCopyInviteLink: () => void }) 
         링크를 받은 상대가 들어오면 이 판에서 대국합니다.
       </Text>
     </Stack>
+  )
+}
+
+function ConnectionLost() {
+  return (
+    <Flex
+      mb="6"
+      px="4"
+      py="3"
+      gap="4"
+      align="center"
+      justify="space-between"
+      wrap="wrap"
+      borderWidth="1px"
+      borderColor="red.300"
+      bg="red.50"
+      rounded="sm"
+    >
+      <Stack gap="0.5">
+        <Text textStyle="sm" fontWeight="semibold" color="red.700">
+          서버와 연결이 끊겼습니다.
+        </Text>
+        <Text textStyle="xs" color="fg.muted">
+          30초 안에 다시 연결하면 같은 자리로 돌아갑니다. 지나면 대국은 기권 처리됩니다.
+        </Text>
+      </Stack>
+      <HStack gap="2">
+        <Button
+          size="sm"
+          rounded="sm"
+          bg="ink"
+          color="paper"
+          _hover={{ bg: 'black' }}
+          onClick={() => window.location.reload()}
+        >
+          다시 연결
+        </Button>
+        <Button asChild size="sm" variant="outline" rounded="sm" borderColor="ink" color="ink">
+          <Link to="/">새 방 만들기</Link>
+        </Button>
+      </HStack>
+    </Flex>
   )
 }
 

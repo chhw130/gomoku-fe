@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { webSocketUrl } from '../../lib/server-url'
 import { toaster } from '../../lib/toaster'
 import {
   CLOSE_CODE,
@@ -36,6 +37,9 @@ function gameOverText(winner: Color, reason: GameOverReason, me: Color | null) {
       ? '다섯 개를 이어 이겼습니다.'
       : `상대(${COLOR_LABEL[winner]})가 다섯 개를 이어 졌습니다.`
   }
+  if (reason === 'RESIGNED') {
+    return winner === me ? '상대가 기권해 이겼습니다.' : '기권했습니다.'
+  }
   return winner === me ? '상대가 나가 기권승했습니다.' : '대국이 끝났습니다.'
 }
 
@@ -52,6 +56,8 @@ export function useGameSocket(roomId: string) {
   const [players, setPlayers] = useState<PlayerState[]>([])
   const [moves, setMoves] = useState<Move[]>([])
   const [turn, setTurn] = useState<Color | null>(null)
+  const [turnDeadline, setTurnDeadline] = useState<number | null>(null)
+  const [finishReason, setFinishReason] = useState<GameOverReason | null>(null)
   const [entries, setEntries] = useState<ChatEntry[]>(() => {
     pruneRoomStorage()
     return loadChatHistory(roomId)
@@ -86,6 +92,10 @@ export function useGameSocket(roomId: string) {
           setRoomStatus(message.status)
           setWinner(message.winner)
           setTurn(message.turn)
+          setTurnDeadline(
+            message.turnRemainingMs === null ? null : Date.now() + message.turnRemainingMs,
+          )
+          setFinishReason(message.reason)
           setPlayers(message.players)
           setMoves(message.moves)
           break
@@ -114,14 +124,38 @@ export function useGameSocket(roomId: string) {
         case 'LEFT':
           stopOpponentTyping()
           append(notice('상대가 나갔습니다.'))
+          toaster.create({
+            id: 'opponent-left',
+            title: '상대가 나갔습니다',
+            description:
+              roomStatusRef.current === 'PLAYING'
+                ? '대국은 기권승으로 끝났습니다.'
+                : '초대 링크로 새 상대를 부를 수 있습니다.',
+            duration: 4000,
+          })
           break
         case 'MOVED':
           setMoves((prev) => [...prev, { x: message.x, y: message.y, color: message.color }])
           setTurn(opposite(message.color))
           break
+        case 'TURN':
+          setTurn(message.color)
+          setTurnDeadline(Date.now() + message.remainingMs)
+          break
+        case 'TURN_TIMEOUT':
+          append(
+            notice(
+              message.color === meRef.current
+                ? '30초 안에 두지 않아 차례가 넘어갔습니다.'
+                : '상대가 30초 안에 두지 않아 내 차례가 됐습니다.',
+            ),
+          )
+          break
         case 'GAME_OVER':
           setWinner(message.winner)
           setTurn(null)
+          setTurnDeadline(null)
+          setFinishReason(message.reason)
           append(notice(gameOverText(message.winner, message.reason, meRef.current)))
           break
         case 'TYPING':
@@ -160,11 +194,8 @@ export function useGameSocket(roomId: string) {
     window.addEventListener('pagehide', handlePageHide)
     let socket: WebSocket | null = null
     const timer = setTimeout(() => {
-      const protocol = location.protocol === 'https:' ? 'wss' : 'ws'
       const playerId = encodeURIComponent(getPlayerId(roomId))
-      socket = new WebSocket(
-        `${protocol}://${location.host}/ws/rooms/${roomId}?playerId=${playerId}`,
-      )
+      socket = new WebSocket(webSocketUrl(`/ws/rooms/${roomId}?playerId=${playerId}`))
       socketRef.current = socket
       socket.onopen = () => setStatus('open')
       socket.onclose = (event) => {
@@ -216,6 +247,8 @@ export function useGameSocket(roomId: string) {
     clearRoomStorage(roomId)
   }, [roomId, send])
 
+  const resign = useCallback(() => send({ type: 'RESIGN' }), [send])
+
   const place = useCallback((x: number, y: number) => send({ type: 'MOVE', x, y }), [send])
 
   const sendChat = useCallback(
@@ -235,6 +268,8 @@ export function useGameSocket(roomId: string) {
     players,
     moves,
     turn,
+    turnDeadline,
+    finishReason,
     entries,
     error,
     opponentTyping,
@@ -242,6 +277,7 @@ export function useGameSocket(roomId: string) {
     sendChat,
     setTyping,
     place,
+    resign,
     leave,
   }
 }

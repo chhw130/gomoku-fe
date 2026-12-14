@@ -20,6 +20,9 @@ function reasonText(reason: GameOverReason, won: boolean) {
   if (reason === 'FIVE_IN_A_ROW') {
     return won ? '다섯 개를 이었습니다.' : '상대가 다섯 개를 이었습니다.'
   }
+  if (reason === 'RESIGNED') {
+    return won ? '상대가 기권했습니다.' : '기권했습니다.'
+  }
   return won ? '상대가 나가 기권승했습니다.' : '대국에서 나갔습니다.'
 }
 

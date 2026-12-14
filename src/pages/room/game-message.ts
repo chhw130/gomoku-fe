@@ -6,7 +6,7 @@ export type PlayerState = { color: Color; ready: boolean; connected: boolean }
 
 export type ChatMessage = { from: Color; text: string; sentAt: string }
 
-export type GameOverReason = 'FIVE_IN_A_ROW' | 'OPPONENT_LEFT'
+export type GameOverReason = 'FIVE_IN_A_ROW' | 'OPPONENT_LEFT' | 'RESIGNED'
 
 export type Move = { x: number; y: number; color: Color }
 
@@ -16,7 +16,9 @@ export type ServerMessage =
       me: Color
       status: RoomStatus
       winner: Color | null
+      reason: GameOverReason | null
       turn: Color | null
+      turnRemainingMs: number | null
       players: PlayerState[]
       moves: Move[]
     }
@@ -29,6 +31,8 @@ export type ServerMessage =
   | { type: 'TYPING'; color: Color; typing: boolean }
   | { type: 'START'; color: Color }
   | ({ type: 'MOVED' } & Move)
+  | { type: 'TURN'; color: Color; remainingMs: number }
+  | { type: 'TURN_TIMEOUT'; color: Color }
   | { type: 'ERROR'; code: string; message: string }
 
 export type ClientMessage =
@@ -37,11 +41,14 @@ export type ClientMessage =
   | { type: 'TYPING'; typing: boolean }
   | { type: 'LEAVE' }
   | { type: 'MOVE'; x: number; y: number }
+  | { type: 'RESIGN' }
 
 export type ChatEntry =
   ({ kind: 'chat' } & ChatMessage) | { kind: 'notice'; text: string; sentAt: string }
 
 export const CHAT_MAX_LENGTH = 200
+
+export const TURN_LIMIT_MS = 30_000
 
 export const MOVE_ERROR_CODES = ['NOT_PLAYING', 'NOT_YOUR_TURN', 'OUT_OF_BOARD', 'OCCUPIED']
 
