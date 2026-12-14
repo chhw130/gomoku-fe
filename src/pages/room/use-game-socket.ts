@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { loadChatHistory, saveChatHistory } from './chat-history'
 import {
+  CLOSE_CODE,
   type ChatEntry,
   type ClientMessage,
   type Color,
@@ -9,7 +9,13 @@ import {
   type RoomStatus,
   type ServerMessage,
 } from './game-message'
-import { getPlayerId } from './player-id'
+import {
+  clearRoomStorage,
+  getPlayerId,
+  loadChatHistory,
+  pruneRoomStorage,
+  saveChatHistory,
+} from './room-storage'
 
 export type ConnectionStatus = 'connecting' | 'open' | 'closed'
 
@@ -23,18 +29,24 @@ export function useGameSocket(roomId: string) {
   const socketRef = useRef<WebSocket | null>(null)
   const meRef = useRef<Color | null>(null)
   const roomStatusRef = useRef<RoomStatus>('WAITING')
+  const leavingRef = useRef(false)
   const [status, setStatus] = useState<ConnectionStatus>('connecting')
   const [closeCode, setCloseCode] = useState<number | null>(null)
   const [me, setMe] = useState<Color | null>(null)
   const [roomStatus, setRoomStatus] = useState<RoomStatus>('WAITING')
   const [winner, setWinner] = useState<Color | null>(null)
   const [players, setPlayers] = useState<PlayerState[]>([])
-  const [entries, setEntries] = useState<ChatEntry[]>(() => loadChatHistory(roomId))
+  const [entries, setEntries] = useState<ChatEntry[]>(() => {
+    pruneRoomStorage()
+    return loadChatHistory(roomId)
+  })
   const [error, setError] = useState<string | null>(null)
   const [opponentTyping, setOpponentTyping] = useState<Color | null>(null)
 
   useEffect(() => {
-    saveChatHistory(roomId, entries)
+    if (!leavingRef.current) {
+      saveChatHistory(roomId, entries)
+    }
   }, [roomId, entries])
 
   useEffect(() => {
@@ -130,11 +142,15 @@ export function useGameSocket(roomId: string) {
       socketRef.current = socket
       socket.onopen = () => setStatus('open')
       socket.onclose = (event) => {
-        if (unloading) {
+        if (unloading || leavingRef.current) {
           return
         }
         setStatus('closed')
         setCloseCode(event.code)
+        if (event.code === CLOSE_CODE.ROOM_NOT_FOUND) {
+          clearRoomStorage(roomId)
+          return
+        }
         if (meRef.current) {
           append(
             notice('연결이 끊겼습니다. 새로고침하면 30초 안에는 같은 자리로 돌아올 수 있습니다.'),
@@ -168,6 +184,12 @@ export function useGameSocket(roomId: string) {
 
   const setTyping = useCallback((typing: boolean) => send({ type: 'TYPING', typing }), [send])
 
+  const leave = useCallback(() => {
+    leavingRef.current = true
+    send({ type: 'LEAVE' })
+    clearRoomStorage(roomId)
+  }, [roomId, send])
+
   const sendChat = useCallback(
     (text: string) => {
       setError(null)
@@ -189,5 +211,6 @@ export function useGameSocket(roomId: string) {
     setReady,
     sendChat,
     setTyping,
+    leave,
   }
 }

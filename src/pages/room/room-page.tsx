@@ -1,12 +1,15 @@
 import { Box, Button, chakra, Container, Flex, Grid, HStack, Stack, Text } from '@chakra-ui/react'
 import { useQuery } from '@tanstack/react-query'
-import { Link, useParams } from 'react-router'
+import { useEffect, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router'
 import { Board } from '../../components/board'
 import { ApiError } from '../../lib/http'
 import { roomQueryOptions } from '../../lib/room'
 import { ChatPanel } from './chat-panel'
 import { CLOSE_CODE, type Color, COLOR_LABEL, type RoomStatus } from './game-message'
+import { LeaveDialog } from './leave-dialog'
 import { PlayerPanel } from './player-panel'
+import { clearRoomStorage } from './room-storage'
 import { useCopyInviteLink } from './use-copy-invite-link'
 import { type ConnectionStatus, useGameSocket } from './use-game-socket'
 
@@ -19,6 +22,13 @@ const STATUS_LABEL: Record<ConnectionStatus, { text: string; color: string }> = 
 export function RoomPage() {
   const { roomId = '' } = useParams()
   const room = useQuery(roomQueryOptions(roomId))
+  const roomGone = room.error instanceof ApiError && room.error.status === 404
+
+  useEffect(() => {
+    if (roomGone) {
+      clearRoomStorage(roomId)
+    }
+  }, [roomGone, roomId])
 
   if (room.error) {
     return (
@@ -47,8 +57,24 @@ function GameRoom({ roomId }: { roomId: string }) {
     setReady,
     sendChat,
     setTyping,
+    leave,
   } = useGameSocket(roomId)
   const copyInviteLink = useCopyInviteLink(roomId)
+  const navigate = useNavigate()
+  const [leaveDialogOpen, setLeaveDialogOpen] = useState(false)
+
+  function confirmLeave() {
+    leave()
+    navigate('/')
+  }
+
+  function handleLeave() {
+    if (roomStatus === 'PLAYING') {
+      setLeaveDialogOpen(true)
+      return
+    }
+    confirmLeave()
+  }
 
   if (closeCode === CLOSE_CODE.ROOM_FULL) {
     return <Notice message="이미 두 사람이 들어와 있는 방입니다." />
@@ -103,8 +129,23 @@ function GameRoom({ roomId }: { roomId: string }) {
           >
             초대 링크 복사
           </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            rounded="sm"
+            color="fg.muted"
+            _hover={{ color: 'red.600', bg: 'red.50' }}
+            onClick={handleLeave}
+          >
+            방 나가기
+          </Button>
         </HStack>
       </Flex>
+      <LeaveDialog
+        open={leaveDialogOpen}
+        onOpenChange={setLeaveDialogOpen}
+        onConfirm={confirmLeave}
+      />
 
       <Grid
         templateColumns={{ base: '1fr', lg: 'minmax(0, 640px) 340px' }}

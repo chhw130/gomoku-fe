@@ -30,6 +30,7 @@ export type ClientMessage =
   | { type: 'READY'; ready: boolean }
   | { type: 'CHAT'; text: string }
   | { type: 'TYPING'; typing: boolean }
+  | { type: 'LEAVE' }
 
 export type ChatEntry =
   ({ kind: 'chat' } & ChatMessage) | { kind: 'notice'; text: string; sentAt: string }
