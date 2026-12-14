@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /rooms/
+
+Sitemap: https://gomoku-fe.vercel.app/sitemap.xml
