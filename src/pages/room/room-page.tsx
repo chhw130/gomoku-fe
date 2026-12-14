@@ -105,6 +105,23 @@ function GameRoom({ roomId }: { roomId: string }) {
   const showResult = finished && hiddenResult !== resultKey
   const mine = players.find((player) => player.color === me)
   const opponent = players.find((player) => player.color !== me)
+  const boardOverlay =
+    roomStatus === 'WAITING' && !opponent ? (
+      <WaitingMessage onCopyInviteLink={copyInviteLink} />
+    ) : showResult ? (
+      <GameResult
+        me={me}
+        winner={winner}
+        reason={winningLine.length > 0 ? 'FIVE_IN_A_ROW' : 'OPPONENT_LEFT'}
+        moveCount={moves.length}
+        mine={mine}
+        opponent={opponent}
+        disabled={disconnected}
+        onReadyChange={setReady}
+        onCopyInviteLink={copyInviteLink}
+        onHide={() => setHiddenResult(resultKey)}
+      />
+    ) : null
 
   return (
     <Container maxW="6xl" py={{ base: '6', md: '10' }}>
@@ -184,26 +201,7 @@ function GameRoom({ roomId }: { roomId: string }) {
             onPlace={place}
             dimmed={roomStatus === 'WAITING'}
           >
-            {roomStatus === 'WAITING' && (
-              <WaitingMessage
-                hasOpponent={players.length === 2}
-                onCopyInviteLink={copyInviteLink}
-              />
-            )}
-            {showResult && (
-              <GameResult
-                me={me}
-                winner={winner}
-                reason={winningLine.length > 0 ? 'FIVE_IN_A_ROW' : 'OPPONENT_LEFT'}
-                moveCount={moves.length}
-                mine={mine}
-                opponent={opponent}
-                disabled={disconnected}
-                onReadyChange={setReady}
-                onCopyInviteLink={copyInviteLink}
-                onHide={() => setHiddenResult(resultKey)}
-              />
-            )}
+            {boardOverlay}
           </Board>
         </Stack>
 
@@ -307,55 +305,46 @@ function GameStatus(props: GameStatusProps) {
   )
 }
 
-type WaitingMessageProps = {
-  hasOpponent: boolean
-  onCopyInviteLink: () => void
-}
-
-function WaitingMessage({ hasOpponent, onCopyInviteLink }: WaitingMessageProps) {
-  if (!hasOpponent) {
-    return (
-      <Stack
-        bg="paper"
-        px="5"
-        py="4"
+function WaitingMessage({ onCopyInviteLink }: { onCopyInviteLink: () => void }) {
+  return (
+    <Stack
+      bg="paper"
+      px="5"
+      py="4"
+      rounded="sm"
+      boxShadow="md"
+      align="center"
+      gap="3"
+      textAlign="center"
+    >
+      <Text textStyle="sm" fontWeight="medium">
+        상대를 기다리고 있습니다.
+      </Text>
+      <chakra.button
+        type="button"
+        onClick={onCopyInviteLink}
+        display="inline-flex"
+        alignItems="center"
+        gap="2"
+        px="4"
+        py="2"
         rounded="sm"
-        boxShadow="md"
-        align="center"
-        gap="3"
-        textAlign="center"
+        bg="ink"
+        color="paper"
+        textStyle="sm"
+        fontWeight="semibold"
+        cursor="pointer"
+        transition="background 0.15s"
+        _hover={{ bg: 'black' }}
+        _focusVisible={{ outline: '2px solid', outlineColor: 'ink', outlineOffset: '2px' }}
       >
-        <Text textStyle="sm" fontWeight="medium">
-          상대를 기다리고 있습니다.
-        </Text>
-        <chakra.button
-          type="button"
-          onClick={onCopyInviteLink}
-          display="inline-flex"
-          alignItems="center"
-          gap="2"
-          px="4"
-          py="2"
-          rounded="sm"
-          bg="ink"
-          color="paper"
-          textStyle="sm"
-          fontWeight="semibold"
-          cursor="pointer"
-          transition="background 0.15s"
-          _hover={{ bg: 'black' }}
-          _focusVisible={{ outline: '2px solid', outlineColor: 'ink', outlineOffset: '2px' }}
-        >
-          초대 링크 복사하기
-        </chakra.button>
-        <Text textStyle="xs" color="fg.muted">
-          링크를 받은 상대가 들어오면 이 판에서 대국합니다.
-        </Text>
-      </Stack>
-    )
-  }
-
-  return null
+        초대 링크 복사하기
+      </chakra.button>
+      <Text textStyle="xs" color="fg.muted">
+        링크를 받은 상대가 들어오면 이 판에서 대국합니다.
+      </Text>
+    </Stack>
+  )
 }
 
 function Notice({ message }: { message: string }) {
