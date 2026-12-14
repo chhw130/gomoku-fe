@@ -6,7 +6,9 @@ export type PlayerState = { color: Color; ready: boolean; connected: boolean }
 
 export type ChatMessage = { from: Color; text: string; sentAt: string }
 
-export type GameOverReason = 'OPPONENT_LEFT'
+export type GameOverReason = 'FIVE_IN_A_ROW' | 'OPPONENT_LEFT'
+
+export type Move = { x: number; y: number; color: Color }
 
 export type ServerMessage =
   | {
@@ -14,7 +16,9 @@ export type ServerMessage =
       me: Color
       status: RoomStatus
       winner: Color | null
+      turn: Color | null
       players: PlayerState[]
+      moves: Move[]
     }
   | { type: 'JOINED'; color: Color }
   | { type: 'LEFT'; color: Color }
@@ -24,6 +28,7 @@ export type ServerMessage =
   | ({ type: 'CHAT' } & ChatMessage)
   | { type: 'TYPING'; color: Color; typing: boolean }
   | { type: 'START'; color: Color }
+  | ({ type: 'MOVED' } & Move)
   | { type: 'ERROR'; code: string; message: string }
 
 export type ClientMessage =
@@ -31,11 +36,18 @@ export type ClientMessage =
   | { type: 'CHAT'; text: string }
   | { type: 'TYPING'; typing: boolean }
   | { type: 'LEAVE' }
+  | { type: 'MOVE'; x: number; y: number }
 
 export type ChatEntry =
   ({ kind: 'chat' } & ChatMessage) | { kind: 'notice'; text: string; sentAt: string }
 
 export const CHAT_MAX_LENGTH = 200
+
+export const MOVE_ERROR_CODES = ['NOT_PLAYING', 'NOT_YOUR_TURN', 'OUT_OF_BOARD', 'OCCUPIED']
+
+export function opposite(color: Color): Color {
+  return color === 'BLACK' ? 'WHITE' : 'BLACK'
+}
 
 export const COLOR_LABEL: Record<Color, string> = { BLACK: '흑', WHITE: '백' }
 

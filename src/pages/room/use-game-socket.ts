@@ -1,10 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { toaster } from '../../lib/toaster'
 import {
   CLOSE_CODE,
   type ChatEntry,
   type ClientMessage,
   type Color,
   COLOR_LABEL,
+  type GameOverReason,
+  type Move,
+  MOVE_ERROR_CODES,
+  opposite,
   type PlayerState,
   type RoomStatus,
   type ServerMessage,
@@ -25,6 +30,15 @@ function notice(text: string): ChatEntry {
   return { kind: 'notice', text, sentAt: new Date().toISOString() }
 }
 
+function gameOverText(winner: Color, reason: GameOverReason, me: Color | null) {
+  if (reason === 'FIVE_IN_A_ROW') {
+    return winner === me
+      ? '다섯 개를 이어 이겼습니다.'
+      : `상대(${COLOR_LABEL[winner]})가 다섯 개를 이어 졌습니다.`
+  }
+  return winner === me ? '상대가 나가 기권승했습니다.' : '대국이 끝났습니다.'
+}
+
 export function useGameSocket(roomId: string) {
   const socketRef = useRef<WebSocket | null>(null)
   const meRef = useRef<Color | null>(null)
@@ -36,6 +50,8 @@ export function useGameSocket(roomId: string) {
   const [roomStatus, setRoomStatus] = useState<RoomStatus>('WAITING')
   const [winner, setWinner] = useState<Color | null>(null)
   const [players, setPlayers] = useState<PlayerState[]>([])
+  const [moves, setMoves] = useState<Move[]>([])
+  const [turn, setTurn] = useState<Color | null>(null)
   const [entries, setEntries] = useState<ChatEntry[]>(() => {
     pruneRoomStorage()
     return loadChatHistory(roomId)
@@ -69,7 +85,9 @@ export function useGameSocket(roomId: string) {
           setMe(message.me)
           setRoomStatus(message.status)
           setWinner(message.winner)
+          setTurn(message.turn)
           setPlayers(message.players)
+          setMoves(message.moves)
           break
         case 'JOINED':
           append(
@@ -97,15 +115,14 @@ export function useGameSocket(roomId: string) {
           stopOpponentTyping()
           append(notice('상대가 나갔습니다.'))
           break
+        case 'MOVED':
+          setMoves((prev) => [...prev, { x: message.x, y: message.y, color: message.color }])
+          setTurn(opposite(message.color))
+          break
         case 'GAME_OVER':
           setWinner(message.winner)
-          append(
-            notice(
-              message.winner === meRef.current
-                ? '상대가 돌아오지 않아 기권승했습니다.'
-                : '대국이 끝났습니다.',
-            ),
-          )
+          setTurn(null)
+          append(notice(gameOverText(message.winner, message.reason, meRef.current)))
           break
         case 'TYPING':
           clearTimeout(typingTimer)
@@ -126,6 +143,15 @@ export function useGameSocket(roomId: string) {
           append(notice(`대국이 시작됐습니다. 당신은 ${COLOR_LABEL[message.color]}입니다.`))
           break
         case 'ERROR':
+          if (MOVE_ERROR_CODES.includes(message.code)) {
+            toaster.create({
+              id: 'move-error',
+              type: 'error',
+              title: message.message,
+              duration: 2000,
+            })
+            break
+          }
           setError(message.message)
           break
       }
@@ -190,6 +216,8 @@ export function useGameSocket(roomId: string) {
     clearRoomStorage(roomId)
   }, [roomId, send])
 
+  const place = useCallback((x: number, y: number) => send({ type: 'MOVE', x, y }), [send])
+
   const sendChat = useCallback(
     (text: string) => {
       setError(null)
@@ -205,12 +233,15 @@ export function useGameSocket(roomId: string) {
     roomStatus,
     winner,
     players,
+    moves,
+    turn,
     entries,
     error,
     opponentTyping,
     setReady,
     sendChat,
     setTyping,
+    place,
     leave,
   }
 }

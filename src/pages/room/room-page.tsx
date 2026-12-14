@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Board } from '../../components/board'
+import { Stone } from '../../components/stone'
 import { ApiError } from '../../lib/http'
 import { roomQueryOptions } from '../../lib/room'
 import { ChatPanel } from './chat-panel'
@@ -51,12 +52,15 @@ function GameRoom({ roomId }: { roomId: string }) {
     roomStatus,
     winner,
     players,
+    moves,
+    turn,
     entries,
     error,
     opponentTyping,
     setReady,
     sendChat,
     setTyping,
+    place,
     leave,
   } = useGameSocket(roomId)
   const copyInviteLink = useCopyInviteLink(roomId)
@@ -91,6 +95,7 @@ function GameRoom({ roomId }: { roomId: string }) {
 
   const disconnected = status !== 'open'
   const label = STATUS_LABEL[status]
+  const myTurn = roomStatus === 'PLAYING' && me !== null && turn === me && !disconnected
 
   return (
     <Container maxW="6xl" py={{ base: '6', md: '10' }}>
@@ -153,17 +158,29 @@ function GameRoom({ roomId }: { roomId: string }) {
         gap={{ base: '6', lg: '10' }}
         alignItems={{ base: 'start', lg: 'stretch' }}
       >
-        <Box maxW="640px" w="full" mx="auto">
-          <Board dimmed={roomStatus !== 'PLAYING'}>
-            <BoardMessage
-              me={me}
-              roomStatus={roomStatus}
-              winner={winner}
-              hasOpponent={players.length === 2}
-              onCopyInviteLink={copyInviteLink}
-            />
+        <Stack maxW="640px" w="full" mx="auto" gap="3">
+          <GameStatus
+            me={me}
+            roomStatus={roomStatus}
+            turn={turn}
+            winner={winner}
+            moveCount={moves.length}
+          />
+          <Board
+            stones={moves}
+            lastStone={moves.at(-1) ?? null}
+            placeColor={myTurn ? me : null}
+            onPlace={place}
+            dimmed={roomStatus === 'WAITING'}
+          >
+            {roomStatus === 'WAITING' && (
+              <WaitingMessage
+                hasOpponent={players.length === 2}
+                onCopyInviteLink={copyInviteLink}
+              />
+            )}
           </Board>
-        </Box>
+        </Stack>
 
         <Box position={{ lg: 'relative' }}>
           <Stack gap="6" position={{ lg: 'absolute' }} inset={{ lg: '0' }}>
@@ -190,32 +207,73 @@ function GameRoom({ roomId }: { roomId: string }) {
   )
 }
 
-type BoardMessageProps = {
+type GameStatusProps = {
   me: Color | null
   roomStatus: RoomStatus
+  turn: Color | null
   winner: Color | null
+  moveCount: number
+}
+
+function gameStatus({ me, roomStatus, turn, winner }: GameStatusProps) {
+  if (roomStatus === 'FINISHED') {
+    if (!winner) {
+      return { stone: null, text: '대국이 끝났습니다.', strong: false }
+    }
+    return {
+      stone: winner,
+      text:
+        winner === me
+          ? `${COLOR_LABEL[winner]} 승리. 이겼습니다.`
+          : `${COLOR_LABEL[winner]} 승리. 졌습니다.`,
+      strong: true,
+    }
+  }
+  if (roomStatus === 'PLAYING' && turn) {
+    return {
+      stone: turn,
+      text: turn === me ? '내 차례입니다.' : '상대 차례입니다.',
+      strong: turn === me,
+    }
+  }
+  return { stone: null, text: '두 사람 모두 준비하면 흑부터 둡니다.', strong: false }
+}
+
+function GameStatus(props: GameStatusProps) {
+  const { stone, text, strong } = gameStatus(props)
+
+  return (
+    <HStack
+      justify="space-between"
+      px="3"
+      py="2"
+      borderWidth="1px"
+      borderColor={strong ? 'ink' : 'line'}
+      rounded="sm"
+      bg={strong ? 'white' : 'transparent'}
+    >
+      <HStack gap="2">
+        {stone && <Stone color={stone} size="4" />}
+        <Text textStyle="sm" fontWeight={strong ? 'semibold' : 'medium'}>
+          {text}
+        </Text>
+      </HStack>
+      {props.roomStatus !== 'WAITING' && (
+        <Text textStyle="xs" color="fg.muted" fontFamily="mono">
+          {props.moveCount}수
+        </Text>
+      )}
+    </HStack>
+  )
+}
+
+type WaitingMessageProps = {
   hasOpponent: boolean
   onCopyInviteLink: () => void
 }
 
-function boardText(me: Color | null, roomStatus: RoomStatus, winner: Color | null) {
-  if (roomStatus === 'FINISHED') {
-    return winner && winner === me ? '상대가 돌아오지 않아 기권승했습니다.' : '대국이 끝났습니다.'
-  }
-  if (roomStatus === 'PLAYING' && me) {
-    return `대국 중입니다. 당신은 ${COLOR_LABEL[me]}입니다.`
-  }
-  return '두 사람 모두 준비하면 시작합니다.'
-}
-
-function BoardMessage({
-  me,
-  roomStatus,
-  winner,
-  hasOpponent,
-  onCopyInviteLink,
-}: BoardMessageProps) {
-  if (roomStatus === 'WAITING' && !hasOpponent) {
+function WaitingMessage({ hasOpponent, onCopyInviteLink }: WaitingMessageProps) {
+  if (!hasOpponent) {
     return (
       <Stack
         bg="paper"
@@ -257,20 +315,7 @@ function BoardMessage({
     )
   }
 
-  return (
-    <Text
-      bg="paper"
-      px="4"
-      py="2"
-      rounded="sm"
-      textStyle="sm"
-      fontWeight="medium"
-      boxShadow="sm"
-      textAlign="center"
-    >
-      {boardText(me, roomStatus, winner)}
-    </Text>
-  )
+  return null
 }
 
 function Notice({ message }: { message: string }) {

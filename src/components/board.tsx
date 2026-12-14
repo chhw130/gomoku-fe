@@ -1,5 +1,5 @@
 import { Box } from '@chakra-ui/react'
-import type { ReactNode } from 'react'
+import { type ReactNode, useState } from 'react'
 import type { StoneColor } from './stone'
 
 export const BOARD_SIZE = 15
@@ -22,16 +22,34 @@ export type PlacedStone = { x: number; y: number; color: StoneColor }
 
 type Props = {
   stones?: PlacedStone[]
+  lastStone?: PlacedStone | null
+  placeColor?: StoneColor | null
+  onPlace?: (x: number, y: number) => void
   dimmed?: boolean
   children?: ReactNode
 }
+
+const STONE_FILL: Record<StoneColor, string> = { BLACK: '#1a1a1a', WHITE: '#fbfaf7' }
+const STONE_STROKE: Record<StoneColor, string> = { BLACK: '#000', WHITE: '#8f887c' }
+const STONE_RADIUS = CELL * 0.45
 
 function position(index: number) {
   return MARGIN + index * CELL
 }
 
-export function Board({ stones = [], dimmed = false, children }: Props) {
+export function Board({
+  stones = [],
+  lastStone = null,
+  placeColor = null,
+  onPlace,
+  dimmed = false,
+  children,
+}: Props) {
   const lines = Array.from({ length: BOARD_SIZE }, (_, i) => position(i))
+  const [hover, setHover] = useState<{ x: number; y: number } | null>(null)
+  const occupied = new Set(stones.map((stone) => `${stone.x}-${stone.y}`))
+  const preview =
+    placeColor && hover && !occupied.has(`${hover.x}-${hover.y}`) ? { ...hover, placeColor } : null
 
   return (
     <Box
@@ -64,12 +82,51 @@ export function Board({ stones = [], dimmed = false, children }: Props) {
             key={`${stone.x}-${stone.y}`}
             cx={position(stone.x)}
             cy={position(stone.y)}
-            r={CELL * 0.45}
-            fill={stone.color === 'BLACK' ? '#1a1a1a' : '#fbfaf7'}
-            stroke={stone.color === 'BLACK' ? '#000' : '#8f887c'}
+            r={STONE_RADIUS}
+            fill={STONE_FILL[stone.color]}
+            stroke={STONE_STROKE[stone.color]}
             strokeWidth="1"
           />
         ))}
+        {lastStone && (
+          <circle
+            cx={position(lastStone.x)}
+            cy={position(lastStone.y)}
+            r={CELL * 0.12}
+            fill={lastStone.color === 'BLACK' ? '#fbfaf7' : '#1a1a1a'}
+          />
+        )}
+        {preview && (
+          <circle
+            cx={position(preview.x)}
+            cy={position(preview.y)}
+            r={STONE_RADIUS}
+            fill={STONE_FILL[preview.placeColor]}
+            stroke={STONE_STROKE[preview.placeColor]}
+            strokeWidth="1"
+            opacity="0.45"
+            pointerEvents="none"
+          />
+        )}
+        {placeColor && (
+          <g onMouseLeave={() => setHover(null)}>
+            {lines.map((_, y) =>
+              lines.map((_, x) => (
+                <rect
+                  key={`t${x}-${y}`}
+                  x={position(x) - CELL / 2}
+                  y={position(y) - CELL / 2}
+                  width={CELL}
+                  height={CELL}
+                  fill="transparent"
+                  cursor={occupied.has(`${x}-${y}`) ? 'default' : 'pointer'}
+                  onMouseEnter={() => setHover({ x, y })}
+                  onClick={() => onPlace?.(x, y)}
+                />
+              )),
+            )}
+          </g>
+        )}
       </svg>
       {children && (
         <Box
