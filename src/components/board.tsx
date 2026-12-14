@@ -23,6 +23,7 @@ export type PlacedStone = { x: number; y: number; color: StoneColor }
 type Props = {
   stones?: PlacedStone[]
   lastStone?: PlacedStone | null
+  highlight?: { x: number; y: number }[]
   placeColor?: StoneColor | null
   onPlace?: (x: number, y: number) => void
   dimmed?: boolean
@@ -32,6 +33,7 @@ type Props = {
 const STONE_FILL: Record<StoneColor, string> = { BLACK: '#1a1a1a', WHITE: '#fbfaf7' }
 const STONE_STROKE: Record<StoneColor, string> = { BLACK: '#000', WHITE: '#8f887c' }
 const STONE_RADIUS = CELL * 0.45
+const HIGHLIGHT_COLOR = '#16a34a'
 
 function position(index: number) {
   return MARGIN + index * CELL
@@ -40,6 +42,7 @@ function position(index: number) {
 export function Board({
   stones = [],
   lastStone = null,
+  highlight = [],
   placeColor = null,
   onPlace,
   dimmed = false,
@@ -86,6 +89,17 @@ export function Board({
             fill={STONE_FILL[stone.color]}
             stroke={STONE_STROKE[stone.color]}
             strokeWidth="1"
+          />
+        ))}
+        {highlight.map((stone) => (
+          <circle
+            key={`w${stone.x}-${stone.y}`}
+            cx={position(stone.x)}
+            cy={position(stone.y)}
+            r={STONE_RADIUS + 3}
+            fill="none"
+            stroke={HIGHLIGHT_COLOR}
+            strokeWidth="3"
           />
         ))}
         {lastStone && (

@@ -7,11 +7,13 @@ import { Stone } from '../../components/stone'
 import { ApiError } from '../../lib/http'
 import { roomQueryOptions } from '../../lib/room'
 import { ChatPanel } from './chat-panel'
+import { GameResult } from './game-result'
 import { CLOSE_CODE, type Color, COLOR_LABEL, type RoomStatus } from './game-message'
 import { LeaveDialog } from './leave-dialog'
 import { PlayerPanel } from './player-panel'
 import { clearRoomStorage } from './room-storage'
 import { useCopyInviteLink } from './use-copy-invite-link'
+import { findWinningLine } from './winning-line'
 import { type ConnectionStatus, useGameSocket } from './use-game-socket'
 
 const STATUS_LABEL: Record<ConnectionStatus, { text: string; color: string }> = {
@@ -66,6 +68,7 @@ function GameRoom({ roomId }: { roomId: string }) {
   const copyInviteLink = useCopyInviteLink(roomId)
   const navigate = useNavigate()
   const [leaveDialogOpen, setLeaveDialogOpen] = useState(false)
+  const [hiddenResult, setHiddenResult] = useState<string | null>(null)
 
   function confirmLeave() {
     leave()
@@ -96,6 +99,12 @@ function GameRoom({ roomId }: { roomId: string }) {
   const disconnected = status !== 'open'
   const label = STATUS_LABEL[status]
   const myTurn = roomStatus === 'PLAYING' && me !== null && turn === me && !disconnected
+  const finished = roomStatus === 'FINISHED'
+  const winningLine = finished ? findWinningLine(moves) : []
+  const resultKey = `${winner}-${moves.length}`
+  const showResult = finished && hiddenResult !== resultKey
+  const mine = players.find((player) => player.color === me)
+  const opponent = players.find((player) => player.color !== me)
 
   return (
     <Container maxW="6xl" py={{ base: '6', md: '10' }}>
@@ -165,10 +174,12 @@ function GameRoom({ roomId }: { roomId: string }) {
             turn={turn}
             winner={winner}
             moveCount={moves.length}
+            onShowResult={finished && !showResult ? () => setHiddenResult(null) : undefined}
           />
           <Board
             stones={moves}
             lastStone={moves.at(-1) ?? null}
+            highlight={winningLine}
             placeColor={myTurn ? me : null}
             onPlace={place}
             dimmed={roomStatus === 'WAITING'}
@@ -177,6 +188,20 @@ function GameRoom({ roomId }: { roomId: string }) {
               <WaitingMessage
                 hasOpponent={players.length === 2}
                 onCopyInviteLink={copyInviteLink}
+              />
+            )}
+            {showResult && (
+              <GameResult
+                me={me}
+                winner={winner}
+                reason={winningLine.length > 0 ? 'FIVE_IN_A_ROW' : 'OPPONENT_LEFT'}
+                moveCount={moves.length}
+                mine={mine}
+                opponent={opponent}
+                disabled={disconnected}
+                onReadyChange={setReady}
+                onCopyInviteLink={copyInviteLink}
+                onHide={() => setHiddenResult(resultKey)}
               />
             )}
           </Board>
@@ -213,6 +238,7 @@ type GameStatusProps = {
   turn: Color | null
   winner: Color | null
   moveCount: number
+  onShowResult?: () => void
 }
 
 function gameStatus({ me, roomStatus, turn, winner }: GameStatusProps) {
@@ -258,11 +284,25 @@ function GameStatus(props: GameStatusProps) {
           {text}
         </Text>
       </HStack>
-      {props.roomStatus !== 'WAITING' && (
-        <Text textStyle="xs" color="fg.muted" fontFamily="mono">
-          {props.moveCount}수
-        </Text>
-      )}
+      <HStack gap="3">
+        {props.onShowResult && (
+          <Button
+            size="2xs"
+            variant="outline"
+            rounded="sm"
+            borderColor="ink"
+            color="ink"
+            onClick={props.onShowResult}
+          >
+            결과 보기
+          </Button>
+        )}
+        {props.roomStatus !== 'WAITING' && (
+          <Text textStyle="xs" color="fg.muted" fontFamily="mono">
+            {props.moveCount}수
+          </Text>
+        )}
+      </HStack>
     </HStack>
   )
 }
